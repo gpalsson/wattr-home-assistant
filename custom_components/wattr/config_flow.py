@@ -5,6 +5,7 @@ import time
 
 import voluptuous as vol
 from homeassistant import config_entries
+from homeassistant.config_entries import ConfigEntryState
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .api import DeviceFlowError, WattrApi, WattrAuthError, WattrError
@@ -109,9 +110,16 @@ class WattrConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             if tokens["account_id"] != self._reauth_entry.unique_id:
                 await self._revoke_unused(tokens)
                 return self.async_abort(reason="wrong_account")
-            return self.async_update_reload_and_abort(
-                self._reauth_entry, data_updates=tokens
-            )
+            entry = self._reauth_entry
+            previous = dict(entry.data)
+            result = self.async_update_reload_and_abort(entry, data_updates=tokens)
+            if previous.get("refresh_token") != tokens["refresh_token"]:
+                # Each approval is a new Wattr connection; retire the replaced one so
+                # reconnecting never piles up toward Wattr's per-account limit.
+                self.hass.async_create_background_task(
+                    self._revoke_replaced(entry, previous), "Wattr revoke replaced"
+                )
+            return result
         await self.async_set_unique_id(tokens["account_id"])
         if self._async_current_entries():
             if any(
@@ -121,6 +129,20 @@ class WattrConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 await self._revoke_unused(tokens)
                 return self.async_abort(reason="already_configured")
         return self.async_create_entry(title="Wattr", data=tokens)
+
+    async def _revoke_replaced(self, entry, previous, wait_seconds=60):
+        # Revoke only after the reload, so the running coordinator never polls with
+        # tokens that were just revoked (which would start another reauth).
+        for _ in range(wait_seconds):
+            api = getattr(getattr(entry, "runtime_data", None), "api", None)
+            if (
+                entry.state is ConfigEntryState.LOADED
+                and api is not None
+                and api.tokens.get("refresh_token") != previous.get("refresh_token")
+            ):
+                await self._revoke_unused(previous)
+                return
+            await asyncio.sleep(1)
 
     async def _revoke_unused(self, tokens):
         try:

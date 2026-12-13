@@ -142,3 +142,25 @@ async def test_lost_connection_raises_persistent_repair_until_recovered(
     api.snapshot.return_value = snapshot
     assert await coordinator._async_update_data() == snapshot
     assert ir.async_get(hass).async_get_issue("wattr", issue_id) is None
+
+
+async def test_replaced_connection_is_revoked_only_after_reload(hass, tokens):
+    from types import SimpleNamespace
+
+    flow = WattrConfigFlow()
+    flow.hass = hass
+    entry = add_entry(hass, tokens)
+    previous = dict(tokens)
+    with (
+        patch.object(flow, "_revoke_unused", AsyncMock()) as revoke,
+        patch("custom_components.wattr.config_flow.asyncio.sleep", AsyncMock()),
+    ):
+        # Still loading with the old tokens: nothing is revoked.
+        await flow._revoke_replaced(entry, previous, wait_seconds=3)
+        revoke.assert_not_awaited()
+        entry._async_set_state(hass, ConfigEntryState.LOADED, None)
+        entry.runtime_data = SimpleNamespace(
+            api=SimpleNamespace(tokens={"refresh_token": "rotated-refresh"})
+        )
+        await flow._revoke_replaced(entry, previous, wait_seconds=3)
+        revoke.assert_awaited_once_with(previous)
