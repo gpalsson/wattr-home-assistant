@@ -26,5 +26,6 @@ def test_translations_cover_every_sensor():
             (ROOT / f"custom_components/wattr/translations/{lang}.json").read_text()
         )
         assert all(d.key in data["entity"]["sensor"] for d in DESCRIPTIONS)
-        assert data["config"]["step"]["approve"]["description"].count("{url}") == 1
+        assert data["config"]["progress"]["waiting"].count("{url}") == 1
+        assert data["config"]["progress"]["waiting"].count("{code}") == 1
         assert set(data["entity"]["binary_sensor"]) == {"plugged_in", "charging"}

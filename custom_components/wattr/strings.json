@@ -5,18 +5,13 @@
       "user": {
         "title": "Connect",
         "description": "Connect your Wattr account."
-      },
-      "approve": {
-        "title": "Approve read access",
-        "description": "[Open Wattr]({url}), sign in and approve read access. Your code is **{code}**. The link works for 10 minutes; return here and press Submit after approving."
       }
     },
     "progress": {
-      "waiting": "Waiting for Wattr approval…"
+      "waiting": "**[Open Wattr]({url})**, sign in and approve read access. Your code is **{code}**.\n\nKeep this window open: it continues by itself once you approve. An expired link is replaced automatically."
     },
     "error": {
-      "cannot_connect": "Cannot reach Wattr. Try again.",
-      "code_expired": "The previous link expired. Use this new link."
+      "cannot_connect": "Cannot reach Wattr. Try again."
     },
     "abort": {
       "already_configured": "This account is already connected.",

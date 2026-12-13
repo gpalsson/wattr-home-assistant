@@ -11,6 +11,8 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from .api import DeviceFlowError, WattrApi, WattrAuthError, WattrError
 from .const import DOMAIN
 
+MAX_RENEWALS = 3
+
 
 class WattrConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     VERSION = 1
@@ -21,6 +23,7 @@ class WattrConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         self._deadline = 0
         self._reauth_entry = None
         self._api = None
+        self._renewals = 0
 
     async def _new_code(self) -> bool:
         """Request a fresh approval link; False when Wattr cannot be reached."""
@@ -39,7 +42,7 @@ class WattrConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 data_schema=vol.Schema({}),
                 errors={"base": "cannot_connect"},
             )
-        return await self.async_step_approve()
+        return self._wait()
 
     async def async_step_reauth(self, entry_data):
         self._reauth_entry = self._get_reauth_entry()
@@ -51,19 +54,17 @@ class WattrConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         self._reauth_entry = self._get_reconfigure_entry()
         return await self.async_step_user()
 
-    async def async_step_approve(self, user_input=None, errors=None):
-        if user_input is not None:
-            # An approval link left open past its lifetime cannot succeed: show a new one.
-            if time.monotonic() >= self._deadline:
-                return await self._expired()
-            self._task = self.hass.async_create_task(
-                self._poll(), "Wattr device approval"
-            )
-            return await self.async_step_wait()
-        return self.async_show_form(
-            step_id="approve",
-            data_schema=vol.Schema({}),
-            errors=errors,
+    def _wait(self):
+        # Polling starts at once and the link stays on the waiting screen: the flow
+        # continues by itself after approval, with no Submit to find or press.
+        self._task = self.hass.async_create_task(self._poll(), "Wattr device approval")
+        return self._show_wait()
+
+    def _show_wait(self):
+        return self.async_show_progress(
+            step_id="wait",
+            progress_action="waiting",
+            progress_task=self._task,
             description_placeholders={
                 "url": self._device["verification_uri_complete"],
                 "code": self._device["user_code"],
@@ -71,9 +72,14 @@ class WattrConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         )
 
     async def _expired(self):
+        # A link left unused past its lifetime is replaced, a few times at most, so an
+        # abandoned dialog does not keep requesting codes from Wattr indefinitely.
+        self._renewals += 1
+        if self._renewals > MAX_RENEWALS:
+            return self.async_abort(reason="expired_token")
         if not await self._new_code():
             return self.async_abort(reason="cannot_connect")
-        return await self.async_step_approve(errors={"base": "code_expired"})
+        return self._wait()
 
     async def _poll(self):
         interval = self._device["interval"]
@@ -90,9 +96,7 @@ class WattrConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
     async def async_step_wait(self, user_input=None):
         if not self._task.done():
-            return self.async_show_progress(
-                step_id="wait", progress_action="waiting", progress_task=self._task
-            )
+            return self._show_wait()
         return self.async_show_progress_done(next_step_id="finish")
 
     async def async_step_finish(self, user_input=None):

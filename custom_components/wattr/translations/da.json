@@ -5,18 +5,13 @@
       "user": {
         "title": "Forbind",
         "description": "Tilslut din Wattr-konto."
-      },
-      "approve": {
-        "title": "Godkend læseadgang",
-        "description": "[Åbn Wattr]({url}), log ind og godkend læseadgang. Din kode er **{code}**. Linket virker i 10 minutter; vend tilbage og tryk Send efter godkendelsen."
       }
     },
     "progress": {
-      "waiting": "Venter på godkendelse hos Wattr…"
+      "waiting": "**[Åbn Wattr]({url})**, log ind og godkend læseadgang. Din kode er **{code}**.\n\nLad dette vindue være åbent: det fortsætter af sig selv, når du har godkendt. Et udløbet link erstattes automatisk."
     },
     "error": {
-      "cannot_connect": "Kan ikke forbinde til Wattr. Prøv igen.",
-      "code_expired": "Det forrige link er udløbet. Brug dette nye link."
+      "cannot_connect": "Kan ikke forbinde til Wattr. Prøv igen."
     },
     "abort": {
       "already_configured": "Denne konto er allerede tilsluttet.",

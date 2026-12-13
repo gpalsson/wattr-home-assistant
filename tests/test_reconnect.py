@@ -1,7 +1,6 @@
 """Reconnecting must not depend on a dismissible dialog or a still-valid link."""
 
 import asyncio
-import time
 from types import MappingProxyType
 from unittest.mock import AsyncMock, patch
 
@@ -77,27 +76,11 @@ async def test_reconfigure_is_always_available_and_renews_tokens(
         result = await hass.config_entries.flow.async_init(
             "wattr", context={"source": "reconfigure", "entry_id": entry.entry_id}
         )
-        assert result["step_id"] == "approve"
-        result = await hass.config_entries.flow.async_configure(result["flow_id"], {})
+        assert result["step_id"] == "wait"
+        assert result["description_placeholders"]["code"] == "TEST1234"
         await finish(hass, result)
     assert entry.data["refresh_token"] == "rotated-refresh"
     assert len(hass.config_entries.async_entries("wattr")) == 1
-
-
-async def test_link_opened_too_late_is_replaced_not_polled(hass):
-    flow = WattrConfigFlow()
-    flow.hass = hass
-    flow.flow_id = "test"
-    flow.handler = "wattr"
-    flow._device = device("OLD11111")
-    flow._deadline = time.monotonic() - 1
-    flow._api = AsyncMock()
-    flow._api.start_device_flow.return_value = device("NEW22222")
-    result = await flow.async_step_approve({})
-    assert result["type"] == FlowResultType.FORM
-    assert result["errors"] == {"base": "code_expired"}
-    assert result["description_placeholders"]["code"] == "NEW22222"
-    flow._api.device_token.assert_not_called()
 
 
 async def test_expiry_while_waiting_offers_a_new_link(hass):
@@ -112,9 +95,26 @@ async def test_expiry_while_waiting_offers_a_new_link(hass):
     )
     await asyncio.sleep(0)
     result = await flow.async_step_finish()
-    assert result["type"] == FlowResultType.FORM
-    assert result["step_id"] == "approve"
+    assert result["type"] == FlowResultType.SHOW_PROGRESS
+    assert result["step_id"] == "wait"
     assert result["description_placeholders"]["code"] == "NEW33333"
+    flow._task.cancel()
+
+
+async def test_abandoned_dialog_stops_renewing_links(hass):
+    from custom_components.wattr import config_flow
+
+    flow = WattrConfigFlow()
+    flow.hass = hass
+    flow.flow_id = "test"
+    flow.handler = "wattr"
+    flow._api = AsyncMock()
+    flow._api.start_device_flow.return_value = device("NEW44444")
+    flow._renewals = config_flow.MAX_RENEWALS
+    result = await flow._expired()
+    assert result["type"] == FlowResultType.ABORT
+    assert result["reason"] == "expired_token"
+    flow._api.start_device_flow.assert_not_called()
 
 
 async def test_lost_connection_raises_persistent_repair_until_recovered(

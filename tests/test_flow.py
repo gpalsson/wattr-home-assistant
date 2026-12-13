@@ -37,14 +37,13 @@ async def test_real_flow_manager_approve_and_store(hass, token_response):
         result = await hass.config_entries.flow.async_init(
             "wattr", context={"source": "user"}
         )
-        assert result["type"] == FlowResultType.FORM
-        assert result["step_id"] == "approve"
-        assert "test-device" not in str(result)
-        result = await hass.config_entries.flow.async_configure(result["flow_id"], {})
-        assert result["type"] in (
-            FlowResultType.SHOW_PROGRESS,
-            FlowResultType.CREATE_ENTRY,
+        # The waiting screen itself carries the link; there is no Submit step.
+        assert result["type"] == FlowResultType.SHOW_PROGRESS
+        assert result["step_id"] == "wait"
+        assert result["description_placeholders"]["url"].startswith(
+            "https://wattr.dk/portal/home-assistant?code="
         )
+        assert "test-device" not in str(result)
         await asyncio.sleep(0)
         await hass.async_block_till_done()
         # A completed progress task advances through finish automatically.
