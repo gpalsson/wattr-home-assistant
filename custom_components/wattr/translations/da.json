@@ -3,19 +3,20 @@
   "config": {
     "step": {
       "user": {
-        "title": "Connect",
+        "title": "Forbind",
         "description": "Tilslut din Wattr-konto."
       },
       "approve": {
         "title": "Godkend læseadgang",
-        "description": "[Åbn Wattr]({url}), log ind og godkend læseadgang. Din kode er **{code}**. Vend tilbage og tryk Send efter godkendelsen."
+        "description": "[Åbn Wattr]({url}), log ind og godkend læseadgang. Din kode er **{code}**. Linket virker i 10 minutter; vend tilbage og tryk Send efter godkendelsen."
       }
     },
     "progress": {
       "waiting": "Venter på godkendelse hos Wattr…"
     },
     "error": {
-      "cannot_connect": "Kan ikke forbinde til Wattr. Prøv igen."
+      "cannot_connect": "Kan ikke forbinde til Wattr. Prøv igen.",
+      "code_expired": "Det forrige link er udløbet. Brug dette nye link."
     },
     "abort": {
       "already_configured": "Denne konto er allerede tilsluttet.",
@@ -23,7 +24,8 @@
       "wrong_account": "Log ind med den oprindelige Wattr-konto.",
       "access_denied": "Læseadgang blev ikke godkendt.",
       "expired_token": "Koden er udløbet. Start igen.",
-      "cannot_connect": "Kan ikke forbinde til Wattr. Start igen."
+      "cannot_connect": "Kan ikke forbinde til Wattr. Start igen.",
+      "reconfigure_successful": "Forbindelsen er fornyet."
     }
   },
   "entity": {
@@ -149,6 +151,12 @@
           "description": "Valgfrit, hvis du har flere Wattr-konti."
         }
       }
+    }
+  },
+  "issues": {
+    "reconnect": {
+      "title": "Forbind Wattr igen",
+      "description": "Home Assistant har mistet forbindelsen til Wattr ({title}). Åbn **Indstillinger → Enheder og tjenester → Wattr**, vælg **⋮ → Genkonfigurer**, og godkend adgangen i Wattr igen. Beskeden forsvinder, når forbindelsen virker."
     }
   }
 }

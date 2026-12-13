@@ -21,25 +21,40 @@ class WattrConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         self._reauth_entry = None
         self._api = None
 
-    async def async_step_user(self, user_input=None):
-        self._api = WattrApi(async_get_clientsession(self.hass))
+    async def _new_code(self) -> bool:
+        """Request a fresh approval link; False when Wattr cannot be reached."""
+        self._api = self._api or WattrApi(async_get_clientsession(self.hass))
         try:
             self._device = await self._api.start_device_flow()
         except WattrError:
+            return False
+        self._deadline = time.monotonic() + self._device["expires_in"]
+        return True
+
+    async def async_step_user(self, user_input=None):
+        if not await self._new_code():
             return self.async_show_form(
                 step_id="user",
                 data_schema=vol.Schema({}),
                 errors={"base": "cannot_connect"},
             )
-        self._deadline = time.monotonic() + self._device["expires_in"]
         return await self.async_step_approve()
 
     async def async_step_reauth(self, entry_data):
         self._reauth_entry = self._get_reauth_entry()
         return await self.async_step_user()
 
-    async def async_step_approve(self, user_input=None):
+    async def async_step_reconfigure(self, user_input=None):
+        # Always available from the entry's menu, so reconnecting never depends on
+        # a reauth dialog that disappears once it is dismissed.
+        self._reauth_entry = self._get_reconfigure_entry()
+        return await self.async_step_user()
+
+    async def async_step_approve(self, user_input=None, errors=None):
         if user_input is not None:
+            # An approval link left open past its lifetime cannot succeed: show a new one.
+            if time.monotonic() >= self._deadline:
+                return await self._expired()
             self._task = self.hass.async_create_task(
                 self._poll(), "Wattr device approval"
             )
@@ -47,11 +62,17 @@ class WattrConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         return self.async_show_form(
             step_id="approve",
             data_schema=vol.Schema({}),
+            errors=errors,
             description_placeholders={
                 "url": self._device["verification_uri_complete"],
                 "code": self._device["user_code"],
             },
         )
+
+    async def _expired(self):
+        if not await self._new_code():
+            return self.async_abort(reason="cannot_connect")
+        return await self.async_step_approve(errors={"base": "code_expired"})
 
     async def _poll(self):
         interval = self._device["interval"]
@@ -77,6 +98,8 @@ class WattrConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         try:
             tokens = self._task.result()
         except DeviceFlowError as err:
+            if err.code == "expired_token":
+                return await self._expired()
             return self.async_abort(reason=err.code)
         except WattrAuthError:
             return self.async_abort(reason="access_denied")

@@ -16,7 +16,7 @@ Measurements refresh every 30 seconds. API reads use Wattr's stored data and do 
 
 Today's energy sensors reset each Danish calendar day and use Home Assistant's `total` state class; they are daily totals, not lifetime meters. Power/SoC sensors use `measurement`. See the source timestamp on the installation/device to distinguish a stored measurement from a fresh one.
 
-New installations and cars appear automatically. Removed ownership makes their entities unavailable. Delete the integration to revoke its connection (best effort if Wattr is offline); you can also revoke it from Wattr settings. Expired or revoked access prompts you to reconnect.
+New installations and cars appear automatically. Removed ownership makes their entities unavailable. Delete the integration to revoke its connection (best effort if Wattr is offline); you can also revoke it from Wattr settings. Expired or revoked access prompts you to reconnect, and a repair under **Settings → Repairs** stays until the connection works again. You can reconnect at any time from **Settings → Devices & services → Wattr → ⋮ → Reconfigure**; an approval link that expired while open is replaced with a new one.
 
 ## Manual installation
 
