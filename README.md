@@ -6,7 +6,7 @@ Read your Wattr measurements and energy plans in Home Assistant. No inverter or 
 
 In HACS, open **Custom repositories**, add `https://github.com/gpalsson/wattr-home-assistant`, and select **Integration**. Download Wattr, restart Home Assistant, then go to **Settings → Devices & services → Add integration → Wattr**.
 
-Open the Wattr approval link, sign in with your normal Wattr account (including two-factor authentication when enabled), and approve read access. Return to Home Assistant and continue. Home Assistant stores revocable connection tokens, never your Wattr password.
+The dialog shows a Wattr approval link and code while it waits. Open the link, sign in with your normal Wattr account (including two-factor authentication when enabled), and approve read access; Home Assistant continues by itself, and replaces the link if it expires. Home Assistant stores revocable connection tokens, never your Wattr password.
 
 ## What you get
 
@@ -16,7 +16,7 @@ Measurements refresh every 30 seconds. API reads use Wattr's stored data and do 
 
 Today's energy sensors reset each Danish calendar day and use Home Assistant's `total` state class; they are daily totals, not lifetime meters. Power/SoC sensors use `measurement`. See the source timestamp on the installation/device to distinguish a stored measurement from a fresh one.
 
-New installations and cars appear automatically. Removed ownership makes their entities unavailable. Delete the integration to revoke its connection (best effort if Wattr is offline); you can also revoke it from Wattr settings. Expired or revoked access prompts you to reconnect.
+New installations and cars appear automatically. Removed ownership makes their entities unavailable. Delete the integration to revoke its connection (best effort if Wattr is offline); you can also revoke it from Wattr settings. Expired or revoked access prompts you to reconnect, and a repair under **Settings → Repairs** stays until the connection works again. You can reconnect at any time from **Settings → Devices & services → Wattr → ⋮ → Reconfigure**; an approval link that expired while open is replaced with a new one.
 
 ## Manual installation
 

@@ -5,14 +5,10 @@
       "user": {
         "title": "Connect",
         "description": "Connect your Wattr account."
-      },
-      "approve": {
-        "title": "Approve read access",
-        "description": "[Open Wattr]({url}), sign in and approve read access. Your code is **{code}**. Return here and press Submit after approving."
       }
     },
     "progress": {
-      "waiting": "Waiting for Wattr approval…"
+      "waiting": "**[Open Wattr]({url})**, sign in and approve read access. Your code is **{code}**.\n\nKeep this window open: it continues by itself once you approve. An expired link is replaced automatically."
     },
     "error": {
       "cannot_connect": "Cannot reach Wattr. Try again."
@@ -23,7 +19,8 @@
       "wrong_account": "Sign in with the original Wattr account.",
       "access_denied": "Read access was not approved.",
       "expired_token": "The code expired. Start again.",
-      "cannot_connect": "Cannot reach Wattr. Start again."
+      "cannot_connect": "Cannot reach Wattr. Start again.",
+      "reconfigure_successful": "Connection renewed."
     }
   },
   "entity": {
@@ -149,6 +146,12 @@
           "description": "Optional when more than one Wattr account is connected."
         }
       }
+    }
+  },
+  "issues": {
+    "reconnect": {
+      "title": "Reconnect Wattr",
+      "description": "Home Assistant lost its connection to Wattr ({title}). Open **Settings → Devices & services → Wattr**, choose **⋮ → Reconfigure**, and approve access in Wattr again. This message disappears once the connection works."
     }
   }
 }
